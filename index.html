@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172033">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="زمان‌سنج">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>زمان اسکراب و سیرکولر</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#172033;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+    .app{max-width:760px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+    h1{font-size:27px;margin:8px 0 5px}.sub{color:#667085;margin:0 0 20px}
+    .card{background:#fff;border:1px solid #e7eaf0;border-radius:18px;padding:18px;margin-bottom:15px;box-shadow:0 7px 25px rgba(20,30,50,.05)}
+    label.title{display:block;font-weight:700;margin-bottom:9px}.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:17px}
+    .role input{display:none}.role span{display:block;text-align:center;padding:14px;border:2px solid #e3e7ef;border-radius:12px;font-weight:700}
+    .role input:checked+span{border-color:#172033;background:#f1f5f9}
+    input[type=number]{width:100%;padding:14px;border:1px solid #d7dce5;border-radius:12px;font-size:18px;direction:ltr;text-align:right;margin-bottom:15px}
+    button{font:inherit}.primary{width:100%;border:0;background:#172033;color:white;padding:14px;border-radius:12px;font-weight:700;font-size:16px}
+    .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sum{background:#fff;border:1px solid #e7eaf0;border-radius:16px;padding:15px}
+    .sum small{color:#667085}.sum strong{display:block;font-size:27px;margin-top:5px}
+    .scrub{border-right:5px solid #2563eb}.circ{border-right:5px solid #16a34a}
+    .head{display:flex;justify-content:space-between;align-items:center}.head h2{font-size:19px}
+    .clear{border:1px solid #fecaca;color:#b91c1c;background:#fff;padding:7px 10px;border-radius:9px}
+    table{width:100%;border-collapse:collapse}th,td{padding:12px 5px;border-bottom:1px solid #edf0f4;text-align:right}th{color:#667085;font-size:12px}
+    .badge{padding:5px 8px;border-radius:999px;font-size:12px;font-weight:700}.b1{background:#eff6ff;color:#1d4ed8}.b2{background:#f0fdf4;color:#15803d}
+    .actions{display:flex;gap:6px}.act{border:0;padding:6px 8px;border-radius:8px}.edit{background:#eef2ff;color:#3730a3}.del{background:#fef2f2;color:#b91c1c}
+    .empty{text-align:center;color:#98a2b3;padding:25px 0}.install{background:#eef2ff;padding:11px;border-radius:11px;margin-bottom:15px;font-size:13px;line-height:1.8}
+    @media(max-width:520px){.summary{grid-template-columns:1fr}.app{padding-left:12px;padding-right:12px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>زمان اسکراب و سیرکولر</h1>
+  <p class="sub">ثبت سریع زمان هر عمل</p>
+  <div class="install">برای نصب روی آیفون: در Safari گزینه Share را بزن و <b>Add to Home Screen</b> را انتخاب کن.</div>
+
+  <section class="card">
+    <label class="title">نقش</label>
+    <div class="roles">
+      <label class="role"><input type="radio" name="role" value="اسکراب" checked><span>اسکراب</span></label>
+      <label class="role"><input type="radio" name="role" value="سیرکولر"><span>سیرکولر</span></label>
+    </div>
+    <label class="title" for="minutes">زمان (دقیقه)</label>
+    <input id="minutes" type="number" min="0" step="1" inputmode="numeric" placeholder="مثلاً 120">
+    <button class="primary" onclick="addRecord()">ثبت رکورد</button>
+  </section>
+
+  <section class="summary">
+    <div class="sum scrub"><small>مجموع اسکراب</small><strong id="scrubTotal">۰ دقیقه</strong></div>
+    <div class="sum circ"><small>مجموع سیرکولر</small><strong id="circTotal">۰ دقیقه</strong></div>
+  </section>
+
+  <section class="card" style="margin-top:15px">
+    <div class="head"><h2>سوابق</h2><button class="clear" onclick="clearAll()">حذف همه</button></div>
+    <div id="records"></div>
+  </section>
+</div>
+<script>
+const KEY="scrub_circulator_records_v1";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+function fa(n){return Number(n).toLocaleString("fa-IR")}
+function save(){localStorage.setItem(KEY,JSON.stringify(records))}
+function addRecord(){
+  const role=document.querySelector('input[name="role"]:checked').value;
+  const input=document.getElementById("minutes");
+  const minutes=parseInt(input.value,10);
+  if(!Number.isInteger(minutes)||minutes<0){alert("لطفاً زمان را به دقیقه وارد کن.");return}
+  records.push({id:Date.now(),role,minutes});
+  save(); input.value=""; render();
+}
+function editRecord(id){
+  const r=records.find(x=>x.id===id); if(!r)return;
+  const role=prompt("نقش را وارد کن: اسکراب یا سیرکولر",r.role);
+  if(role!=="اسکراب"&&role!=="سیرکولر")return;
+  const minutes=parseInt(prompt("زمان به دقیقه:",r.minutes),10);
+  if(!Number.isInteger(minutes)||minutes<0)return;
+  r.role=role;r.minutes=minutes;save();render();
+}
+function deleteRecord(id){
+  if(confirm("این رکورد حذف شود؟")){records=records.filter(x=>x.id!==id);save();render()}
+}
+function clearAll(){
+  if(records.length&&confirm("تمام رکوردها حذف شوند؟")){records=[];save();render()}
+}
+function render(){
+  let s=0,c=0;
+  records.forEach(r=>r.role==="اسکراب"?s+=r.minutes:c+=r.minutes);
+  document.getElementById("scrubTotal").textContent=fa(s)+" دقیقه";
+  document.getElementById("circTotal").textContent=fa(c)+" دقیقه";
+  const box=document.getElementById("records");
+  if(!records.length){box.innerHTML='<div class="empty">هنوز رکوردی ثبت نشده است.</div>';return}
+  box.innerHTML=`<table><thead><tr><th>#</th><th>نقش</th><th>زمان</th><th>عملیات</th></tr></thead><tbody>${
+    records.slice().reverse().map((r,i)=>`<tr><td>${fa(records.length-i)}</td>
+    <td><span class="badge ${r.role==="اسکراب"?"b1":"b2"}">${r.role}</span></td>
+    <td>${fa(r.minutes)} دقیقه</td>
+    <td><div class="actions"><button class="act edit" onclick="editRecord(${r.id})">ویرایش</button><button class="act del" onclick="deleteRecord(${r.id})">حذف</button></div></td></tr>`).join("")
+  }</tbody></table>`;
+}
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));
+render();
+</script>
+</body>
+</html>
